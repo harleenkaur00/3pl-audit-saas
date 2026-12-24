@@ -1,7 +1,7 @@
-from fastapi.responses import FileResponse
 import io
 import pandas as pd
 from fastapi import FastAPI, Depends, UploadFile, File, HTTPException
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from .database import get_db
 from . import models, schemas
@@ -13,7 +13,11 @@ app = FastAPI(title="3PL Invoice Audit SaaS API")
 
 @app.post("/organizations/", response_model=schemas.OrgResponse)
 def create_organization(org: schemas.OrgCreate, db: Session = Depends(get_db)):
-    db_org = models.Organization(brand_name=org.brand_name, email=org.email)
+    clean_email = org.email.strip().lower()
+    existing = db.query(models.Organization).filter(models.Organization.email == clean_email).first()
+    if existing:
+        return existing
+    db_org = models.Organization(brand_name=org.brand_name, email=clean_email)
     db.add(db_org)
     db.commit()
     db.refresh(db_org)
@@ -24,11 +28,20 @@ async def run_audit(org_id: int, catalog_file: UploadFile = File(...), invoice_f
     org = db.query(models.Organization).filter(models.Organization.id == org_id).first()
     if not org:
         raise HTTPException(status_code=404, detail="Organization not found")
+    past_runs = db.query(models.AuditRun).filter(models.AuditRun.org_id == org_id).count()
+    is_demo = "demo+" in org.email
+    is_locked = (past_runs >= 1) and (not is_demo)
     cat_df = pd.read_csv(io.BytesIO(await catalog_file.read()))
     inv_df = pd.read_csv(io.BytesIO(await invoice_file.read()))
     clean_inv = normalize_invoice(inv_df)
     discrepancies = run_audit_rules(clean_inv, cat_df)
-    return save_and_format_report(db, org_id, invoice_file.filename, len(clean_inv), discrepancies)
+    report = save_and_format_report(db, org_id, invoice_file.filename, len(clean_inv), discrepancies)
+    report["is_locked"] = is_locked
+    report["audits_used"] = past_runs + 1
+    if is_locked:
+        for d in report["details"]:
+            d["order_id"] = "ORD-** (Pro)"
+    return report
 
 @app.get("/audit/{audit_run_id}")
 def get_audit_report(audit_run_id: int, db: Session = Depends(get_db)):
@@ -39,4 +52,5 @@ def get_audit_report(audit_run_id: int, db: Session = Depends(get_db)):
     return {"audit_run_id": run.id, "filename": run.invoice_filename, "total_overcharge_usd": run.total_overcharge_usd, "discrepancies": items}
 
 @app.get("/")
-def serve_ui(): return FileResponse("../frontend/index.html")
+def serve_ui():
+    return FileResponse("../frontend/index.html")
