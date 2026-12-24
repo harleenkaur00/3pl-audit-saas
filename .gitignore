@@ -1,0 +1,5 @@
+.env
+backend/.env
+_pycache_/
+*.pyc
+.DS_Store

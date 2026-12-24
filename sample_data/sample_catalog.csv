@@ -1,0 +1,4 @@
+sku,actual_weight_oz,length_in,width_in,height_in,contracted_pick_fee
+SERUM-30ML,4.5,4,2,2,1.50
+CREAM-50ML,8.0,5,4,3,1.50
+KIT-BOX,32.0,10,8,6,2.25

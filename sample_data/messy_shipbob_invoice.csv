@@ -1,0 +1,3 @@
+Shipment_Ref,Product_Code,Pkg_Mass_Lbs,Warehouse_Pick_Cost,Carrier_Postage
+SB-9001,SERUM-30ML,0.28,1.50,5.20
+SB-9002,KIT-BOX,6.0,2.25,11.80

@@ -1,0 +1,46 @@
+import os, json
+import pandas as pd
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
+
+load_dotenv()
+
+COLUMN_ALIASES = {
+    "order #": "order_id", "order_id": "order_id", "orderid": "order_id",
+    "item_sku": "sku", "sku": "sku", "product_sku": "sku",
+    "billed_wt_oz": "billed_weight_oz", "billed_weight_oz": "billed_weight_oz",
+    "billed_wt_lbs": "billed_weight_lbs", "billed_weight_lbs": "billed_weight_lbs",
+    "pick_fee_charged": "pick_fee_billed", "pick_fee_billed": "pick_fee_billed",
+    "shipping_charged": "shipping_billed", "shipping_billed": "shipping_billed",
+    "dest_zone": "zone", "zone": "zone"
+}
+
+TARGET_FIELDS = ["order_id", "sku", "billed_weight_oz", "billed_weight_lbs", "pick_fee_billed", "shipping_billed", "zone"]
+
+def ai_map_columns(df: pd.DataFrame) -> dict:
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        return {}
+    client = genai.Client(api_key=api_key)
+    sample = df.head(3).to_dict(orient="records")
+    prompt = f"Map the CSV headers {list(df.columns)} (sample rows: {sample}) to these canonical fields: {TARGET_FIELDS}. Return a JSON object mapping original_header -> canonical_field for matching columns. Use billed_weight_lbs if weights look like pounds (e.g. 0.5, 2.3) or billed_weight_oz if ounces."
+    res = client.models.generate_content(model="gemini-3.1-flash-lite", contents=prompt, config=types.GenerateContentConfig(response_mime_type="application/json"))
+    return json.loads(res.text)
+
+def normalize_invoice(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+    df.columns = [COLUMN_ALIASES.get(c.strip().lower(), c.strip()) for c in df.columns]
+    if not {"order_id", "sku"}.issubset(df.columns):
+        ai_map = ai_map_columns(df)
+        df = df.rename(columns=ai_map)
+    if "billed_weight_lbs" in df.columns and "billed_weight_oz" not in df.columns:
+        df["billed_weight_oz"] = pd.to_numeric(df["billed_weight_lbs"], errors="coerce") * 16.0
+    if "order_id" in df.columns:
+        df["order_id"] = df["order_id"].astype(str).str.strip()
+    if "sku" in df.columns:
+        df["sku"] = df["sku"].astype(str).str.strip().str.upper()
+    for col in ["billed_weight_oz", "pick_fee_billed", "shipping_billed"]:
+        if col in df.columns:
+            df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0.0)
+    return df
