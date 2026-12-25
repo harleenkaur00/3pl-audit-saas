@@ -5,7 +5,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from .database import get_db
 from . import models, schemas
-from .engine.normalizer import normalize_invoice
+from .engine.normalizer import normalize_invoice, normalize_catalog
 from .engine.rules import run_audit_rules
 from .engine.reporter import save_and_format_report
 
@@ -31,7 +31,7 @@ async def run_audit(org_id: int, catalog_file: UploadFile = File(...), invoice_f
     past_runs = db.query(models.AuditRun).filter(models.AuditRun.org_id == org_id).count()
     is_demo = "demo+" in org.email
     is_locked = (past_runs >= 1) and (not is_demo)
-    cat_df = pd.read_csv(io.BytesIO(await catalog_file.read()))
+    cat_df = normalize_catalog(pd.read_csv(io.BytesIO(await catalog_file.read())))
     inv_df = pd.read_csv(io.BytesIO(await invoice_file.read()))
     clean_inv = normalize_invoice(inv_df)
     discrepancies = run_audit_rules(clean_inv, cat_df)
