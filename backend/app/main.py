@@ -9,7 +9,18 @@ from .engine.normalizer import normalize_invoice, normalize_catalog
 from .engine.rules import run_audit_rules
 from .engine.reporter import save_and_format_report
 
-app = FastAPI(title="3PL Invoice Audit SaaS API")
+app = FastAPI(title="AuditFlow 3PL API")
+
+def _read_csv_safe(raw: bytes, label: str) -> pd.DataFrame:
+    if not raw or not raw.strip():
+        raise HTTPException(status_code=400, detail=f"{label} is empty. Please upload a valid non-empty CSV file.")
+    try:
+        df = pd.read_csv(io.BytesIO(raw))
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Could not parse {label}. Ensure it is a valid UTF-8 comma-separated CSV ({str(e)[:80]}).")
+    if df.empty or len(df.columns) < 2:
+        raise HTTPException(status_code=400, detail=f"{label} has too few columns or zero data rows.")
+    return df
 
 @app.post("/organizations/", response_model=schemas.OrgResponse)
 def create_organization(org: schemas.OrgCreate, db: Session = Depends(get_db)):
@@ -22,38 +33,6 @@ def create_organization(org: schemas.OrgCreate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(db_org)
     return db_org
-
-@app.post("/audit/{org_id}")
-async def run_audit(org_id: int, catalog_file: UploadFile = File(...), invoice_file: UploadFile = File(...), db: Session = Depends(get_db)):
-    org = db.query(models.Organization).filter(models.Organization.id == org_id).first()
-    if not org:
-        raise HTTPException(status_code=404, detail="Organization not found")
-    past_runs = db.query(models.AuditRun).filter(models.AuditRun.org_id == org_id).count()
-    is_demo = "demo+" in org.email
-    is_locked = (past_runs >= 1) and (not is_demo)
-    cat_df = normalize_catalog(pd.read_csv(io.BytesIO(await catalog_file.read())))
-    inv_df = pd.read_csv(io.BytesIO(await invoice_file.read()))
-    clean_inv = normalize_invoice(inv_df)
-    discrepancies = run_audit_rules(clean_inv, cat_df)
-    report = save_and_format_report(db, org_id, invoice_file.filename, len(clean_inv), discrepancies)
-    report["is_locked"] = is_locked
-    report["audits_used"] = past_runs + 1
-    if is_locked:
-        for d in report["details"]:
-            d["order_id"] = "ORD-** (Pro)"
-    return report
-
-@app.get("/audit/{audit_run_id}")
-def get_audit_report(audit_run_id: int, db: Session = Depends(get_db)):
-    run = db.query(models.AuditRun).filter(models.AuditRun.id == audit_run_id).first()
-    if not run:
-        raise HTTPException(status_code=404, detail="Audit run not found")
-    items = db.query(models.Discrepancy).filter(models.Discrepancy.audit_run_id == audit_run_id).all()
-    return {"audit_run_id": run.id, "filename": run.invoice_filename, "total_overcharge_usd": run.total_overcharge_usd, "discrepancies": items}
-
-@app.get("/")
-def serve_ui():
-    return FileResponse("../frontend/index.html")
 
 @app.post("/auth/login")
 def login_or_register(org: schemas.OrgCreate, db: Session = Depends(get_db)):
@@ -69,3 +48,26 @@ def login_or_register(org: schemas.OrgCreate, db: Session = Depends(get_db)):
         db.commit()
     past_runs = db.query(models.AuditRun).filter(models.AuditRun.org_id == user.id).count()
     return {"id": user.id, "brand_name": user.brand_name, "email": user.email, "audits_used": past_runs, "free_left": max(0, 1 - past_runs)}
+
+@app.post("/audit/{org_id}")
+async def run_audit(org_id: int, catalog_file: UploadFile = File(...), invoice_file: UploadFile = File(...), db: Session = Depends(get_db)):
+    org = db.query(models.Organization).filter(models.Organization.id == org_id).first()
+    if not org:
+        raise HTTPException(status_code=404, detail="Organization not found")
+    past_runs = db.query(models.AuditRun).filter(models.AuditRun.org_id == org_id).count()
+    is_demo = "demo+" in org.email
+    is_locked = (past_runs >= 1) and (not is_demo)
+    cat_df = normalize_catalog(_read_csv_safe(await catalog_file.read(), "SKU Master Catalog"))
+    inv_df = normalize_invoice(_read_csv_safe(await invoice_file.read(), "3PL Invoice CSV"))
+    discrepancies = run_audit_rules(inv_df, cat_df)
+    report = save_and_format_report(db, org_id, invoice_file.filename, len(inv_df), discrepancies)
+    report["is_locked"] = is_locked
+    report["audits_used"] = past_runs + 1
+    if is_locked:
+        for d in report["details"]:
+            d["order_id"] = "ORD-** (Pro)"
+    return report
+
+@app.get("/")
+def serve_ui():
+    return FileResponse("../frontend/index.html")
