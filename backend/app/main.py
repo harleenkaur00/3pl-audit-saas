@@ -40,7 +40,7 @@ def _send_email(to_email: str, subject: str, body: str) -> bool:
             "text": body
         }).encode("utf-8")
         req = urllib.request.Request(
-            "https://resend.com",
+            "https://api.resend.com/emails",
             data=payload,
             headers={
                 "Authorization": f"Bearer {api_key}",
