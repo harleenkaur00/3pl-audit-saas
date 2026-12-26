@@ -42,11 +42,15 @@ def _send_email(to_email: str, subject: str, body: str) -> bool:
         req = urllib.request.Request(
             "https://resend.com",
             data=payload,
-            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+                "User-Agent": "AuditFlow3PL/1.0"
+            }
         )
         with urllib.request.urlopen(req, timeout=8) as resp:
             print("EMAIL SENT:", resp.status, to_email)
-            return True
+            return resp.status in (200, 201)
     except Exception as e:
         print("EMAIL ERROR:", repr(e))
         return False
