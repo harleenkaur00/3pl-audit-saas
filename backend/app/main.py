@@ -130,21 +130,30 @@ def create_organization(org: schemas.OrgCreate, db: Session = Depends(get_db)):
 
 @app.post("/audit/{org_id}")
 async def run_audit(org_id: int, catalog_file: UploadFile = File(...), invoice_file: UploadFile = File(...), db: Session = Depends(get_db)):
-    org = db.query(models.Organization).filter(models.Organization.id == org_id).first()
-    if not org:
-        raise HTTPException(status_code=404, detail="Organization not found")
-    runs = db.query(models.AuditRun).filter(models.AuditRun.org_id == org_id).count()
-    is_locked = (runs >= 1) or ("guest+" in org.email)
-    cat_df = normalize_catalog(pd.read_csv(io.BytesIO(await catalog_file.read())))
-    inv_df = normalize_invoice(pd.read_csv(io.BytesIO(await invoice_file.read())))
-    discrepancies = run_audit_rules(inv_df, cat_df)
-    report = save_and_format_report(db, org_id, invoice_file.filename, len(inv_df), discrepancies)
-    report["is_locked"] = is_locked
-    report["audits_used"] = runs + 1
-    if is_locked:
-        for d in report["details"]:
-            d["order_id"] = "ORD-**** (Pro)"
-    return report
+    try:
+        org = db.query(models.Organization).filter(models.Organization.id == org_id).first()
+        if not org:
+            raise HTTPException(status_code=404, detail="Session expired. Please log in again.")
+        runs = db.query(models.AuditRun).filter(models.AuditRun.org_id == org_id).count()
+        is_locked = (runs >= 1) or ("guest+" in org.email)
+        cat_raw = await catalog_file.read()
+        inv_raw = await invoice_file.read()
+        if not cat_raw.strip() or not inv_raw.strip():
+            raise HTTPException(status_code=400, detail="One of the uploaded CSV files is empty.")
+        cat_df = normalize_catalog(pd.read_csv(io.BytesIO(cat_raw)))
+        inv_df = normalize_invoice(pd.read_csv(io.BytesIO(inv_raw)))
+        discrepancies = run_audit_rules(inv_df, cat_df)
+        report = save_and_format_report(db, org_id, invoice_file.filename or "invoice.csv", len(inv_df), discrepancies)
+        report["is_locked"] = is_locked
+        report["audits_used"] = runs + 1
+        if is_locked:
+            for d in report["details"]:
+                d["order_id"] = "ORD-**** (Pro)"
+        return report
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"CSV Audit Error: {str(e)}")
 
 @app.get("/")
 def serve_ui():
