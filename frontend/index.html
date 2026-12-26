@@ -222,8 +222,9 @@ function renderReport(d) {
   if (!ok) {
     g.style.background = "#fef2f2";
     g.style.borderColor = "#fecaca";
-    g.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;"><div><strong style="color:#991b1b;">🔒 ${currentUser ? "Free Trial Used (1 of 1) — Upgrade to Pro" : "Create Account or Log In to Unlock 1st Free Audit"}</strong><p style="font-size:.85rem;color:#b91c1c;">Full Order IDs, Dispute CSV & claim email are locked.</p></div><div style="display:flex;gap:.5rem;">${!currentUser ? '<button class="unlock-btn" onclick="openLogin(\'signup\')">Create Account</button>' : ''}<button class="unlock-btn" style="background:#4f46e5" onclick="openProModal()">💳 Upgrade Pro</button></div></div>`;
-    document.getElementById("email-claim-box").style.display = "none";
+    g.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;"><div><strong style="color:#991b1b;">🔒 ${currentUser ? "Free Trial Used (1 of 1) — Upgrade to Pro" : "Create Account or Log In to Unlock 1st Free Audit"}</strong><p style="font-size:.85rem;color:#b91c1c;">Click below to upgrade and unlock full Order IDs, Dispute CSV & Claim Email.</p></div><div style="display:flex;gap:.5rem;flex-wrap:wrap;"><button class="unlock-btn" style="background:#64748b" onclick="promptUpgrade()">🔒 Download Dispute CSV</button><button class="unlock-btn" style="background:#4f46e5" onclick="openProModal()">💳 Upgrade Pro</button></div></div>`;
+    document.getElementById("dispute-email-text").value = "🔒 Upgrade to AuditFlow Pro ($49/mo or ₹2,999/mo) to unlock the itemized Order ID claim email template for your 3PL account manager.";
+    document.getElementById("email-claim-box").style.display = "block";
   } else {
     g.style.background = "#ecfdf5";
     g.style.borderColor = "#a7f3d0";
@@ -300,7 +301,13 @@ function downloadCSV() {
   a.click();
 }
 
+function promptUpgrade() {
+  alert("Upgrade to AuditFlow Pro ($49/mo or ₹2,999/mo) to export Dispute CSVs and Claim Emails.");
+  openProModal();
+}
 function copyDisputeEmail() {
+  const ok = (!lastData?.is_locked) || vipUnlocked;
+  if (!ok) return promptUpgrade();
   const t = document.getElementById("dispute-email-text");
   t.select();
   navigator.clipboard.writeText(t.value);
