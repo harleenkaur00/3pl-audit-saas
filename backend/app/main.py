@@ -1,9 +1,12 @@
-import io
+import io, os, hashlib, secrets, smtplib
+from email.mime.text import MIMEText
 import pandas as pd
-from fastapi import FastAPI, Depends, UploadFile, File, HTTPException
+from pydantic import BaseModel
+from fastapi import FastAPI, Depends, UploadFile, File, HTTPException, Request
 from fastapi.responses import FileResponse
+from sqlalchemy import text
 from sqlalchemy.orm import Session
-from .database import get_db
+from .database import get_db, engine
 from . import models, schemas
 from .engine.normalizer import normalize_invoice, normalize_catalog
 from .engine.rules import run_audit_rules
@@ -11,61 +14,136 @@ from .engine.reporter import save_and_format_report
 
 app = FastAPI(title="AuditFlow 3PL API")
 
-def _read_csv_safe(raw: bytes, label: str) -> pd.DataFrame:
-    if not raw or not raw.strip():
-        raise HTTPException(status_code=400, detail=f"{label} is empty. Please upload a valid non-empty CSV file.")
+@app.on_event("startup")
+def ensure_auth_columns():
     try:
-        df = pd.read_csv(io.BytesIO(raw))
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Could not parse {label}. Ensure it is a valid UTF-8 comma-separated CSV ({str(e)[:80]}).")
-    if df.empty or len(df.columns) < 2:
-        raise HTTPException(status_code=400, detail=f"{label} has too few columns or zero data rows.")
-    return df
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE organizations ADD COLUMN IF NOT EXISTS password_hash VARCHAR"))
+            conn.execute(text("ALTER TABLE organizations ADD COLUMN IF NOT EXISTS reset_token VARCHAR"))
+    except Exception:
+        pass
+
+def _hash_pw(pw: str) -> str:
+    return hashlib.pbkdf2_hmac("sha256", pw.encode(), b"auditflow_salt_2026", 100000).hex()
+
+def _send_email(to_email: str, subject: str, body: str) -> bool:
+    sender = os.getenv("SMTP_EMAIL", "").strip()
+    app_pw = os.getenv("SMTP_PASSWORD", "").strip()
+    if not sender or not app_pw or "auditflow.local" in to_email:
+        return False
+    try:
+        msg = MIMEText(body)
+        msg["Subject"] = subject
+        msg["From"] = f"AuditFlow 3PL <{sender}>"
+        msg["To"] = to_email
+        with smtplib.SMTP_SSL("https://gmail.com", 465, timeout=8) as s:
+            s.login(sender, app_pw)
+            s.send_message(msg)
+        return True
+    except Exception:
+        return False
+
+class SignupReq(BaseModel):
+    brand_name: str
+    email: str
+    password: str
+
+class LoginReq(BaseModel):
+    email: str
+    password: str
+
+class ResetReq(BaseModel):
+    email: str
+
+class ConfirmResetReq(BaseModel):
+    token: str
+    new_password: str
+
+@app.post("/auth/signup")
+def signup_brand(req: SignupReq, db: Session = Depends(get_db)):
+    em = req.email.strip().lower()
+    if len(req.password) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters.")
+    user = db.query(models.Organization).filter(models.Organization.email == em).first()
+    if user and user.password_hash:
+        raise HTTPException(status_code=400, detail="Account already exists. Please log in.")
+    if user:
+        user.brand_name = req.brand_name.strip() or user.brand_name
+        user.password_hash = _hash_pw(req.password)
+    else:
+        user = models.Organization(brand_name=req.brand_name.strip() or em.split("@")[0], email=em, password_hash=_hash_pw(req.password))
+        db.add(user)
+    db.commit()
+    db.refresh(user)
+    _send_email(em, "Welcome to AuditFlow 3PL", f"Hi {user.brand_name},\n\nWelcome to AuditFlow 3PL! Your first full 3PL invoice audit is complimentary.\n\nBest,\nHarleen | AuditFlow 3PL")
+    runs = db.query(models.AuditRun).filter(models.AuditRun.org_id == user.id).count()
+    return {"id": user.id, "brand_name": user.brand_name, "email": user.email, "audits_used": runs, "free_left": max(0, 1 - runs)}
+
+@app.post("/auth/login")
+def login_brand(req: LoginReq, db: Session = Depends(get_db)):
+    em = req.email.strip().lower()
+    user = db.query(models.Organization).filter(models.Organization.email == em).first()
+    if not user or not user.password_hash:
+        raise HTTPException(status_code=404, detail="No account found. Please create an account first.")
+    if user.password_hash != _hash_pw(req.password):
+        raise HTTPException(status_code=401, detail="Incorrect password.")
+    _send_email(em, "Welcome Back to AuditFlow 3PL", f"Hi {user.brand_name},\n\nWelcome back! A new login to your AuditFlow 3PL account was completed.\n\nBest,\nAuditFlow 3PL")
+    runs = db.query(models.AuditRun).filter(models.AuditRun.org_id == user.id).count()
+    return {"id": user.id, "brand_name": user.brand_name, "email": user.email, "audits_used": runs, "free_left": max(0, 1 - runs)}
+
+@app.post("/auth/forgot-password")
+def forgot_password(req: ResetReq, request: Request, db: Session = Depends(get_db)):
+    em = req.email.strip().lower()
+    user = db.query(models.Organization).filter(models.Organization.email == em).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="No account registered with this email.")
+    token = secrets.token_urlsafe(24)
+    user.reset_token = token
+    db.commit()
+    link = f"{str(request.base_url).rstrip('/')}/?reset_token={token}"
+    sent = _send_email(em, "Reset Your AuditFlow 3PL Password", f"Hi {user.brand_name},\n\nClick here to reset your password:\n{link}\n\nBest,\nAuditFlow 3PL")
+    return {"message": "Password reset link sent to your email!" if sent else "Reset token created (add SMTP_EMAIL in Render to send inbox emails)."}
+
+@app.post("/auth/reset-password")
+def confirm_reset(req: ConfirmResetReq, db: Session = Depends(get_db)):
+    if len(req.new_password) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters.")
+    user = db.query(models.Organization).filter(models.Organization.reset_token == req.token.strip()).first()
+    if not user:
+        raise HTTPException(status_code=400, detail="Invalid or expired reset link.")
+    user.password_hash = _hash_pw(req.new_password)
+    user.reset_token = None
+    db.commit()
+    return {"message": "Password updated! Please log in."}
 
 @app.post("/organizations/", response_model=schemas.OrgResponse)
 def create_organization(org: schemas.OrgCreate, db: Session = Depends(get_db)):
-    clean_email = org.email.strip().lower()
-    existing = db.query(models.Organization).filter(models.Organization.email == clean_email).first()
+    em = org.email.strip().lower()
+    existing = db.query(models.Organization).filter(models.Organization.email == em).first()
     if existing:
         return existing
-    db_org = models.Organization(brand_name=org.brand_name, email=clean_email)
+    db_org = models.Organization(brand_name=org.brand_name, email=em)
     db.add(db_org)
     db.commit()
     db.refresh(db_org)
     return db_org
-
-@app.post("/auth/login")
-def login_or_register(org: schemas.OrgCreate, db: Session = Depends(get_db)):
-    clean_email = org.email.strip().lower()
-    user = db.query(models.Organization).filter(models.Organization.email == clean_email).first()
-    if not user:
-        user = models.Organization(brand_name=org.brand_name.strip() or clean_email.split("@")[0], email=clean_email)
-        db.add(user)
-        db.commit()
-        db.refresh(user)
-    elif org.brand_name.strip() and org.brand_name.strip() != "Brand":
-        user.brand_name = org.brand_name.strip()
-        db.commit()
-    past_runs = db.query(models.AuditRun).filter(models.AuditRun.org_id == user.id).count()
-    return {"id": user.id, "brand_name": user.brand_name, "email": user.email, "audits_used": past_runs, "free_left": max(0, 1 - past_runs)}
 
 @app.post("/audit/{org_id}")
 async def run_audit(org_id: int, catalog_file: UploadFile = File(...), invoice_file: UploadFile = File(...), db: Session = Depends(get_db)):
     org = db.query(models.Organization).filter(models.Organization.id == org_id).first()
     if not org:
         raise HTTPException(status_code=404, detail="Organization not found")
-    past_runs = db.query(models.AuditRun).filter(models.AuditRun.org_id == org_id).count()
-    is_demo = "demo+" in org.email
-    is_locked = (past_runs >= 1) and (not is_demo)
-    cat_df = normalize_catalog(_read_csv_safe(await catalog_file.read(), "SKU Master Catalog"))
-    inv_df = normalize_invoice(_read_csv_safe(await invoice_file.read(), "3PL Invoice CSV"))
+    runs = db.query(models.AuditRun).filter(models.AuditRun.org_id == org_id).count()
+    is_locked = (runs >= 1) or ("guest+" in org.email)
+    cat_df = normalize_catalog(pd.read_csv(io.BytesIO(await catalog_file.read())))
+    inv_df = normalize_invoice(pd.read_csv(io.BytesIO(await invoice_file.read())))
     discrepancies = run_audit_rules(inv_df, cat_df)
     report = save_and_format_report(db, org_id, invoice_file.filename, len(inv_df), discrepancies)
     report["is_locked"] = is_locked
-    report["audits_used"] = past_runs + 1
+    report["audits_used"] = runs + 1
     if is_locked:
         for d in report["details"]:
-            d["order_id"] = "ORD-** (Pro)"
+            d["order_id"] = "ORD-**** (Pro)"
     return report
 
 @app.get("/")

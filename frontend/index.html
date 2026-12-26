@@ -56,7 +56,55 @@ footer a{color:#34d399;font-weight:700;text-decoration:none}
 <body>
 <nav class="navbar"><div class="nav-inner"><a href="#" class="logo">⚡ AuditFlow <span style="color:#34d399;">3PL</span></a><div class="nav-links"><a href="#methodology" data-i18n="nav_method">How Audit Math Works</a><a href="#preview" data-i18n="nav_preview">Sample Report</a><a href="#pricing" data-i18n="nav_pricing">Free vs. Pro</a><a href="#faq" data-i18n="nav_faq">FAQ</a><div id="auth-nav"></div></div></div></nav>
 <section class="hero"><div class="container"><div class="hero-grid"><div><div class="pill">🇮🇳 India D2C & Global 3PL Invoice Forensics</div><h1 data-i18n="hero_title">Audit 3PL & Courier Invoices Against Your SKU Slabs in 10 Seconds.</h1><p>Built for brands using Shiprocket, Delhivery, WareIQ, ShipBob & ShipMonk. Every flagged discrepancy includes the exact slab formula and distinguishes <strong>Confirmed</strong> overcharges from <strong>Potential</strong> variances.</p><div style="display:flex;gap:.75rem;flex-wrap:wrap;"><a href="#scanner" style="background:#10b981;color:#fff;padding:.9rem 1.5rem;border-radius:.65rem;font-weight:800;text-decoration:none;">🔍 Start Your Free Audit</a><button onclick="runInstantDemo()" style="background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);padding:.9rem 1.4rem;border-radius:.65rem;font-weight:700;cursor:pointer;">✨ Run Live Interactive Demo</button></div></div><div class="proof-box"><span style="color:#34d399;font-size:.74rem;font-weight:800;letter-spacing:.5px;">ILLUSTRATIVE EXAMPLE • VOLUMETRIC SLAB CHECK</span><h3 style="margin:.4rem 0 1rem;font-size:1.1rem;">100ml Face Serum Box (12×5×5 cm)</h3><div class="proof-row"><span style="color:#94a3b8;">Actual vs. Volumetric (L×B×H/5000)</span><strong>120g vs. 60g → 500g Slab</strong></div><div class="proof-row"><span style="color:#94a3b8;">Courier Billed Weight Slab</span><strong style="color:#f87171;">1,000g Slab (2 slabs billed)</strong></div><div class="proof-row"><span style="color:#94a3b8;">Illustrative Slab Difference</span><strong style="color:#fbbf24;">₹35 ($0.42) × 180 shipments</strong></div><div style="display:flex;justify-content:space-between;padding-top:.85rem;font-size:1rem;"><span>Sample SKU Variance</span><strong style="color:#34d399;">₹6,300 ($75.00) Flagged</strong></div></div></div></div></section>
-<div id="scanner" class="container" style="padding:0 1.5rem;"><div class="main-card"><div class="toolbar"><div><h2 style="font-size:1.3rem;font-weight:800;" data-i18n="scan_title">Run Your Free 3PL Invoice Audit</h2><p style="font-size:.85rem;color:var(--muted);">1st full audit is free • Live USD/INR conversion (1 USD = ₹84)</p></div><div style="display:flex;gap:.75rem;align-items:center;"><select id="currency" onchange="reRenderCurrency()" style="width:auto;padding:.5rem .75rem;font-weight:700;"><option value="USD">$ USD</option><option value="INR">₹ INR</option></select><button type="button" class="demo-btn" onclick="runInstantDemo()">✨ Load Sample CSVs</button></div></div><div class="grid-2"><div><label>1. SKU Master Catalog (.csv)</label><input id="catalog" type="file" accept=".csv"></div><div><label>2. 3PL / Courier Invoice (.csv)</label><input id="invoice" type="file" accept=".csv"></div></div><div class="pii-badge">🛡️ <strong>Zero-PII Browser Shield:</strong> Customer names, phones, emails & addresses are stripped locally in your browser before upload.</div><div id="login-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.75);z-index:100;align-items:center;justify-content:center;padding:1rem;"><div style="background:#fff;max-width:420px;width:100%;border-radius:1.1rem;padding:2rem;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;"><h3 style="font-size:1.3rem;font-weight:800;">Sign in to AuditFlow 3PL</h3><button onclick="closeLogin()" style="background:none;border:none;font-size:1.3rem;cursor:pointer;">✕</button></div><div style="margin-bottom:1rem;"><label>Brand / Company Name</label><input id="login-brand" type="text" placeholder="e.g. Aura Skincare"></div><div style="margin-bottom:1.25rem;"><label>Work Email</label><input id="login-email" type="email" placeholder="founder@yourbrand.com"></div><button onclick="submitLogin()" class="cta-btn">Continue to Workspace →</button></div></div><button id="btn" class="cta-btn" onclick="runFullAudit()">🔍 Run Free Invoice Audit</button><div id="scan-progress" style="display:none;margin-top:1rem;background:#eef2ff;border:1px solid #c7d2fe;padding:.85rem 1rem;border-radius:.65rem;font-size:.88rem;font-weight:700;color:#3730a3;"></div><div id="results" style="display:none;"><div class="stats"><div class="stat-box"><span>Orders Audited</span><h3 id="stat-orders">0</h3></div><div class="stat-box"><span>Discrepancies Flagged</span><h3 id="stat-errors" style="color:#d97706;">0</h3></div><div class="stat-box"><span>Total Flagged Variance</span><h3 id="stat-refund" class="money">$0.00</h3></div></div><div id="gate-area" class="gate-box"></div><div id="email-claim-box" style="display:none;margin-bottom:1.5rem;"><label>📧 Ready-to-Send 3PL Dispute Email</label><textarea id="dispute-email-text" rows="5" readonly style="background:#f8fafc;font-family:monospace;font-size:.82rem;"></textarea><button onclick="copyDisputeEmail()" style="margin-top:.5rem;background:#0f172a;color:#fff;border:none;padding:.55rem 1rem;border-radius:.5rem;font-weight:700;cursor:pointer;">📋 Copy Dispute Email</button></div><div style="overflow-x:auto;"><table><thead><tr><th>Order ID</th><th>Confidence</th><th>Discrepancy & Formula</th><th>Contracted</th><th>Billed</th><th>Variance</th></tr></thead><tbody id="rows"></tbody></table></div></div></div></div>
+<div id="scanner" class="container" style="padding:0 1.5rem;"><div class="main-card"><div class="toolbar"><div><h2 style="font-size:1.3rem;font-weight:800;" data-i18n="scan_title">Run Your Free 3PL Invoice Audit</h2><p style="font-size:.85rem;color:var(--muted);">1st full audit is free • Live USD/INR conversion (1 USD = ₹84)</p></div><div style="display:flex;gap:.75rem;align-items:center;"><select id="currency" onchange="reRenderCurrency()" style="width:auto;padding:.5rem .75rem;font-weight:700;"><option value="USD">$ USD</option><option value="INR">₹ INR</option></select><button type="button" class="demo-btn" onclick="runInstantDemo()">✨ Load Sample CSVs</button></div></div><div class="grid-2"><div><label>1. SKU Master Catalog (.csv)</label><input id="catalog" type="file" accept=".csv"></div><div><label>2. 3PL / Courier Invoice (.csv)</label><input id="invoice" type="file" accept=".csv"></div></div><div class="pii-badge">🛡️ <strong>Zero-PII Browser Shield:</strong> Customer names, phones, emails & addresses are stripped locally in your browser before upload.</div><div id="login-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.78);z-index:100;align-items:center;justify-content:center;padding:1rem;">
+  <div style="background:#fff;max-width:440px;width:100%;border-radius:1.15rem;padding:2rem;box-shadow:0 25px 50px rgba(0,0,0,.35);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+      <h3 id="auth-title" style="font-size:1.3rem;font-weight:800;">Log In to AuditFlow 3PL</h3>
+      <button onclick="closeLogin()" style="background:none;border:none;font-size:1.3rem;cursor:pointer;">✕</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;background:#f1f5f9;padding:.3rem;border-radius:.65rem;margin-bottom:1.25rem;">
+      <button id="tab-login" onclick="switchAuthTab('login')" style="background:#fff;border:none;padding:.55rem;border-radius:.5rem;font-weight:700;cursor:pointer;">Log In</button>
+      <button id="tab-signup" onclick="switchAuthTab('signup')" style="background:transparent;border:none;padding:.55rem;border-radius:.5rem;font-weight:700;color:#64748b;cursor:pointer;">Create Account</button>
+    </div>
+    <div id="signup-brand-wrap" style="display:none;margin-bottom:1rem;">
+      <label>Brand / Company Name</label>
+      <input id="auth-brand" type="text" placeholder="e.g. Aura Skincare">
+    </div>
+    <div style="margin-bottom:1rem;">
+      <label>Work Email</label>
+      <input id="auth-email" type="email" placeholder="founder@yourbrand.com">
+    </div>
+    <div style="margin-bottom:1rem;">
+      <label>Password <span style="font-weight:400;color:#64748b;">(min. 6 chars)</span></label>
+      <input id="auth-pass" type="password" placeholder="••••••••">
+    </div>
+    <div id="auth-error-box" style="display:none;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:.65rem .85rem;border-radius:.55rem;font-size:.84rem;margin-bottom:1rem;"></div>
+    <button id="auth-submit-btn" onclick="submitAuth()" class="cta-btn">Log In →</button>
+  </div>
+</div>
+<div id="reset-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.78);z-index:115;align-items:center;justify-content:center;padding:1rem;">
+  <div style="background:#fff;max-width:420px;width:100%;border-radius:1.15rem;padding:2rem;">
+    <h3 style="font-size:1.3rem;font-weight:800;margin-bottom:.5rem;">Set New Password</h3>
+    <div style="margin-bottom:1.25rem;"><label>New Password</label><input id="new-reset-pass" type="password" placeholder="Min. 6 characters"></div>
+    <button onclick="confirmNewPassword()" class="cta-btn">Update Password →</button>
+  </div>
+</div>
+<div id="pro-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.75);z-index:110;align-items:center;justify-content:center;padding:1rem;">
+  <div style="background:#fff;max-width:460px;width:100%;border-radius:1.15rem;padding:2rem;box-shadow:0 25px 50px rgba(0,0,0,.35);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;">
+      <h3 style="font-size:1.35rem;font-weight:800;">Upgrade to AuditFlow Pro</h3>
+      <button onclick="closeProModal()" style="background:none;border:none;font-size:1.3rem;cursor:pointer;">✕</button>
+    </div>
+    <p style="font-size:.9rem;color:#64748b;margin-bottom:1.25rem;">Unlock unlimited 3PL invoice audits, full Order ID breakdowns & Dispute CSV exports.</p>
+    <div style="display:grid;gap:.85rem;margin-bottom:1.25rem;">
+      <button onclick="payIndia()" style="width:100%;background:#4f46e5;color:#fff;border:none;padding:.95rem;border-radius:.7rem;font-weight:800;cursor:pointer;">🇮🇳 Pay ₹2,999/mo (India — UPI / Cards)</button>
+      <button onclick="payGlobal()" style="width:100%;background:#0f172a;color:#fff;border:none;padding:.95rem;border-radius:.7rem;font-weight:800;cursor:pointer;">🌎 Pay $49/mo (Global — USD Card)</button>
+    </div>
+    <div style="text-align:center;border-top:1px solid #e2e8f0;padding-top:1rem;">
+      <button onclick="closeProModal();vipUnlock();" style="background:none;border:none;color:#4f46e5;font-weight:700;cursor:pointer;font-size:.88rem;">Have a Founding VIP Code? Enter it here →</button>
+    </div>
+  </div>
+</div><button id="btn" class="cta-btn" onclick="runFullAudit()">🔍 Run Free Invoice Audit</button><div id="scan-progress" style="display:none;margin-top:1rem;background:#eef2ff;border:1px solid #c7d2fe;padding:.85rem 1rem;border-radius:.65rem;font-size:.88rem;font-weight:700;color:#3730a3;"></div><div id="results" style="display:none;"><div class="stats"><div class="stat-box"><span>Orders Audited</span><h3 id="stat-orders">0</h3></div><div class="stat-box"><span>Discrepancies Flagged</span><h3 id="stat-errors" style="color:#d97706;">0</h3></div><div class="stat-box"><span>Total Flagged Variance</span><h3 id="stat-refund" class="money">$0.00</h3></div></div><div id="gate-area" class="gate-box"></div><div id="email-claim-box" style="display:none;margin-bottom:1.5rem;"><label>📧 Ready-to-Send 3PL Dispute Email</label><textarea id="dispute-email-text" rows="5" readonly style="background:#f8fafc;font-family:monospace;font-size:.82rem;"></textarea><button onclick="copyDisputeEmail()" style="margin-top:.5rem;background:#0f172a;color:#fff;border:none;padding:.55rem 1rem;border-radius:.5rem;font-weight:700;cursor:pointer;">📋 Copy Dispute Email</button></div><div style="overflow-x:auto;"><table><thead><tr><th>Order ID</th><th>Confidence</th><th>Discrepancy & Formula</th><th>Contracted</th><th>Billed</th><th>Variance</th></tr></thead><tbody id="rows"></tbody></table></div></div></div></div>
 <section id="methodology" class="section"><div class="container"><h2 class="sec-title">How AuditFlow Calculates & Verifies Overcharges</h2><p class="sec-sub">Every flagged line item shows the exact formula used and separates Confirmed errors from Potential variances</p><div class="grid-2"><div class="card"><h3>1. Duplicate Order Billing</h3><p style="color:var(--muted);font-size:.9rem;margin-top:.4rem;">Detects identical Order IDs billed multiple times on the same invoice (Confirmed).</p></div><div class="card"><h3>2. Volumetric & Billing Slab Forensics</h3><p style="color:var(--muted);font-size:.9rem;margin-top:.4rem;">Computes max(Actual, Volumetric) using (L×W×H)/5000 (500g slabs) or (L×W×H)/139 (1lb slabs) before flagging.</p></div><div class="card"><h3>3. Contracted Pick-Fee Drift</h3><p style="color:var(--muted);font-size:.9rem;margin-top:.4rem;">Matches each SKU against your contracted pick fee and flags positive overcharges.</p></div><div class="card"><h3>4. RTO & COD Fee Verification</h3><p style="color:var(--muted);font-size:.9rem;margin-top:.4rem;">Flags COD fees on RTO orders (Confirmed) and RTO freight above 50% forward shipping (Potential).</p></div></div></div></section>
 <section id="preview" class="section" style="background:#eef2ff;"><div class="container"><h2 class="sec-title">Sample Audit Report Preview</h2><div class="card" style="overflow-x:auto;"><table><thead><tr><th>Order ID</th><th>Status</th><th>Issue & Formula Calculation</th><th>Expected</th><th>Billed</th><th>Refund Owed</th></tr></thead><tbody><tr><td><strong>ORD-1002</strong></td><td><span class="badge-conf">Confirmed</span></td><td><strong>Duplicate Order Billing</strong><br><span style="color:var(--muted);font-size:.82rem;">Order ORD-1002 billed multiple times; duplicate charge = 7.70</span></td><td>$0.00</td><td>$7.70</td><td class="money"><strong>$7.70</strong></td></tr><tr><td><strong>ORD-1003</strong></td><td><span class="badge-conf">Confirmed</span></td><td><strong>Pick Fee Overcharge</strong><br><span style="color:var(--muted);font-size:.82rem;">Billed 2.75 vs Contracted SKU pick fee 1.50 (+1.25)</span></td><td>$1.50</td><td>$2.75</td><td class="money"><strong>$1.25</strong></td></tr><tr><td><strong>ORD-1004</strong></td><td><span class="badge-conf">Confirmed</span></td><td><strong>Weight Slab Inflation (96oz vs 64oz)</strong><br><span style="color:var(--muted);font-size:.82rem;">Actual 32.0oz, Volumetric 55.3oz → Applicable 1lb slab: 64oz (4 slabs vs 6 billed)</span></td><td>$7.87</td><td>$11.80</td><td class="money"><strong>$3.93</strong></td></tr></tbody></table></div></div></section>
 <section id="pricing" class="section"><div class="container"><h2 class="sec-title">Transparent Plans: Free vs. Pro</h2><p class="sec-sub">Test your first full invoice free before upgrading. Flat monthly pricing—you keep 100% of recovered refunds.</p><div class="card" style="max-width:860px;margin:0 auto;overflow-x:auto;"><table><thead><tr><th>Feature</th><th>Free Trial (1st Invoice)</th><th>Pro Plan ($49/mo or ₹2,999/mo)</th></tr></thead><tbody><tr><td><strong>AI Header & Slab Mapping</strong></td><td>✅ Included</td><td>✅ Included</td></tr><tr><td><strong>Confirmed vs. Potential Breakdown</strong></td><td>✅ 1st Full Audit</td><td>✅ Unlimited Audits</td></tr><tr><td><strong>Dispute CSV & Claim Email</strong></td><td>✅ 1st Full Audit</td><td>✅ Unlimited Exports</td></tr><tr><td><strong>14-Day Satisfaction Guarantee</strong></td><td>Free ($0)</td><td>✅ Full refund if unsatisfied</td></tr></tbody></table></div></div></section>
@@ -66,36 +114,94 @@ footer a{color:#34d399;font-weight:700;text-decoration:none}
 let lastData = null;
 let currentUser = JSON.parse(localStorage.getItem("af_user") || "null");
 let vipUnlocked = false;
+let authMode = "login";
 const FX = 84.0;
 const myEmail = "harleen.here.oo@gmail.com";
 
-function fmtMoney(u) {
-  return document.getElementById("currency").value === "INR" ? "₹" + (u * FX).toFixed(2) : "$" + u.toFixed(2);
+const resetToken = new URLSearchParams(window.location.search).get("reset_token");
+if (resetToken) { window.addEventListener("DOMContentLoaded", () => { document.getElementById("reset-modal").style.display = "flex"; }); }
+
+async function confirmNewPassword() {
+  const np = document.getElementById("new-reset-pass").value;
+  if (np.length < 6) return alert("Password must be at least 6 characters.");
+  const r = await fetch("/auth/reset-password", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({token: resetToken, new_password: np})});
+  const d = await r.json();
+  if (!r.ok) return alert(d.detail || "Reset failed");
+  alert(d.message);
+  window.history.replaceState({}, document.title, "/");
+  document.getElementById("reset-modal").style.display = "none";
+  openLogin("login");
 }
 
+function fmtMoney(u) { return document.getElementById("currency").value === "INR" ? "₹" + (u * FX).toFixed(2) : "$" + u.toFixed(2); }
 function reRenderCurrency() { if (lastData) renderReport(lastData); }
 
 function renderAuthNav() {
   const b = document.getElementById("auth-nav");
-  b.innerHTML = currentUser
-    ? `<div style="display:flex;gap:.5rem;align-items:center;background:#1e293b;padding:.35rem .7rem;border-radius:.5rem;color:#fff;font-size:.82rem">🏢 <strong>${currentUser.brand_name}</strong> <button onclick="logoutUser()" style="background:#334155;color:#fff;border:none;padding:.2rem .5rem;border-radius:.3rem;cursor:pointer">Logout</button></div>`
-    : `<button onclick="openLogin()" style="background:#4f46e5;color:#fff;border:none;padding:.45rem 1rem;border-radius:.5rem;font-weight:700;cursor:pointer">Log in / Sign up</button>`;
+  if (!currentUser) {
+    b.innerHTML = `<div style="display:flex;gap:.5rem;"><button onclick="openLogin('login')" style="background:transparent;color:#fff;border:1px solid #475569;padding:.4rem .85rem;border-radius:.5rem;font-weight:700;cursor:pointer;font-size:.84rem">Log In</button><button onclick="openLogin('signup')" style="background:#4f46e5;color:#fff;border:none;padding:.4rem .9rem;border-radius:.5rem;font-weight:700;cursor:pointer;font-size:.84rem">Create Account</button></div>`;
+  } else {
+    const tag = currentUser.free_left > 0 ? "1 Free Audit Left" : "Pro Required";
+    b.innerHTML = `<div style="display:flex;gap:.5rem;align-items:center;background:#1e293b;padding:.35rem .7rem;border-radius:.5rem;color:#fff;font-size:.82rem">🏢 <strong>${currentUser.brand_name}</strong> <span style="color:#34d399;">(${tag})</span> <button onclick="openProModal()" style="background:#10b981;color:#fff;border:none;padding:.2rem .55rem;border-radius:.3rem;font-weight:700;cursor:pointer">Upgrade Pro</button><button onclick="logoutUser()" style="background:#334155;color:#fff;border:none;padding:.2rem .5rem;border-radius:.3rem;cursor:pointer">Logout</button></div>`;
+  }
 }
-function openLogin() { document.getElementById("login-modal").style.display = "flex"; }
+
+function switchAuthTab(mode) {
+  authMode = mode;
+  document.getElementById("auth-error-box").style.display = "none";
+  document.getElementById("signup-brand-wrap").style.display = mode === "signup" ? "block" : "none";
+  document.getElementById("auth-title").innerText = mode === "signup" ? "Create Brand Account" : "Log In to AuditFlow 3PL";
+  document.getElementById("auth-submit-btn").innerText = mode === "signup" ? "Create Free Account →" : "Log In →";
+  document.getElementById("tab-login").style.background = mode === "login" ? "#fff" : "transparent";
+  document.getElementById("tab-login").style.color = mode === "login" ? "#0f172a" : "#64748b";
+  document.getElementById("tab-signup").style.background = mode === "signup" ? "#fff" : "transparent";
+  document.getElementById("tab-signup").style.color = mode === "signup" ? "#0f172a" : "#64748b";
+}
+
+function openLogin(mode = "login") { switchAuthTab(mode); document.getElementById("login-modal").style.display = "flex"; }
 function closeLogin() { document.getElementById("login-modal").style.display = "none"; }
-async function submitLogin() {
-  const b = document.getElementById("login-brand").value.trim();
-  const e = document.getElementById("login-email").value.trim();
-  if (!e.includes("@")) return alert("Enter a valid work email");
-  const r = await fetch("/auth/login", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({brand_name: b || "Brand", email: e})});
-  currentUser = await r.json();
+
+async function triggerForgotPassword() {
+  const e = document.getElementById("auth-email").value.trim();
+  if (!e.includes("@")) return alert("Enter your registered email first.");
+  const r = await fetch("/auth/forgot-password", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({email: e})});
+  const d = await r.json();
+  if (!r.ok) return alert(d.detail || "Could not send reset link.");
+  alert(d.message);
+}
+
+async function submitAuth() {
+  const b = document.getElementById("auth-brand").value.trim();
+  const e = document.getElementById("auth-email").value.trim();
+  const pw = document.getElementById("auth-pass").value;
+  const errBox = document.getElementById("auth-error-box");
+  errBox.style.display = "none";
+  if (!e.includes("@")) { errBox.innerText = "Please enter a valid work email."; errBox.style.display = "block"; return; }
+  if (pw.length < 6) { errBox.innerText = "Password must be at least 6 characters."; errBox.style.display = "block"; return; }
+  const url = authMode === "signup" ? "/auth/signup" : "/auth/login";
+  const payload = authMode === "signup" ? {brand_name: b || "Brand", email: e, password: pw} : {email: e, password: pw};
+  const r = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
+  const d = await r.json();
+  if (!r.ok) {
+    errBox.innerHTML = r.status === 401
+      ? `Incorrect password. <button onclick="triggerForgotPassword()" style="background:none;border:none;color:#4f46e5;font-weight:800;text-decoration:underline;cursor:pointer;">Send reset link to ${e} →</button>`
+      : (d.detail || "Authentication failed.");
+    errBox.style.display = "block";
+    return;
+  }
+  currentUser = d;
   localStorage.setItem("af_user", JSON.stringify(currentUser));
   renderAuthNav();
   closeLogin();
 }
-function logoutUser() { currentUser = null; localStorage.removeItem("af_user"); renderAuthNav(); }
+
+function logoutUser() { currentUser = null; vipUnlocked = false; localStorage.removeItem("af_user"); renderAuthNav(); }
 renderAuthNav();
 
+function openProModal() { document.getElementById("pro-modal").style.display = "flex"; }
+function closeProModal() { document.getElementById("pro-modal").style.display = "none"; }
+function payIndia() { alert("Razorpay ₹2,999/mo checkout link opens here! (Add your rzp.io link tomorrow or email harleen.here.oo@gmail.com)"); }
+function payGlobal() { alert("Lemon Squeezy $49/mo checkout link opens here! (Add your lemonsqueezy.com link tomorrow or email harleen.here.oo@gmail.com)"); }
 async function stripPII(f) {
   const txt = await f.text();
   const lines = txt.split(/\r?\n/).filter(l => l.trim());
@@ -114,21 +220,25 @@ function renderReport(d) {
   document.getElementById("stat-refund").innerText = fmtMoney(d.total_recoverable_usd);
   const g = document.getElementById("gate-area");
   if (!ok) {
-    g.innerHTML = `<strong>🔒 Log in to Unlock Your 1st Free Audit</strong> <button class="unlock-btn" onclick="openLogin()">Log in</button> <button class="unlock-btn" style="background:#0f172a" onclick="vipUnlock()">VIP Code</button>`;
+    g.style.background = "#fef2f2";
+    g.style.borderColor = "#fecaca";
+    g.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;"><div><strong style="color:#991b1b;">🔒 ${currentUser ? "Free Trial Used (1 of 1) — Upgrade to Pro" : "Create Account or Log In to Unlock 1st Free Audit"}</strong><p style="font-size:.85rem;color:#b91c1c;">Full Order IDs, Dispute CSV & claim email are locked.</p></div><div style="display:flex;gap:.5rem;">${!currentUser ? '<button class="unlock-btn" onclick="openLogin(\'signup\')">Create Account</button>' : ''}<button class="unlock-btn" style="background:#4f46e5" onclick="openProModal()">💳 Upgrade Pro</button></div></div>`;
     document.getElementById("email-claim-box").style.display = "none";
   } else {
     g.style.background = "#ecfdf5";
-    g.innerHTML = `<strong>✅ Full Audit Unlocked!</strong> <button class="unlock-btn" onclick="downloadCSV()">⬇ Download Dispute CSV</button>`;
+    g.style.borderColor = "#a7f3d0";
+    g.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;"><div><strong style="color:#065f46;">✅ Full Audit Breakdown Unlocked!</strong><p style="font-size:.85rem;color:#047857;">Download the Dispute CSV and copy your claim email below.</p></div><button class="unlock-btn" onclick="downloadCSV()">⬇ Download Dispute CSV</button></div>`;
     document.getElementById("dispute-email-text").value = "Subject: Invoice Discrepancy Claim (" + d.discrepancies_found + " Orders)\n\nHi Team,\n\nWe identified " + d.discrepancies_found + " billing discrepancies totaling " + fmtMoney(d.total_recoverable_usd) + ". Please find the itemized Order ID breakdown attached and issue a credit note.\n\nRegards,";
     document.getElementById("email-claim-box").style.display = "block";
   }
-  document.getElementById("rows").innerHTML = d.details.map((x, i) => `<tr><td><strong>${(!ok && i > 0) ? "ORD-****" : x.order_id}</strong></td><td><span class="${x.confidence === "Confirmed" ? "badge-conf" : "badge-pot"}">${x.confidence || "Confirmed"}</span></td><td><span class="err-tag">${x.error_type}</span><br><span style="font-size:.8rem;color:#64748b">${x.calculation || ""}</span></td><td>${fmtMoney(x.expected_cost)}</td><td>${fmtMoney(x.billed_cost)}</td><td class="money"><strong>${fmtMoney(x.overcharge_amount)}</strong></td></tr>`).join("");
+  document.getElementById("rows").innerHTML = d.details.map((x, i) => `<tr><td><strong>${(!ok && i > 0) ? "ORD-**** (Pro)" : x.order_id}</strong></td><td><span class="${x.confidence === "Confirmed" ? "badge-conf" : "badge-pot"}">${x.confidence || "Confirmed"}</span></td><td><span class="err-tag">${x.error_type}</span><br><span style="font-size:.8rem;color:#64748b">${x.calculation || ""}</span></td><td>${fmtMoney(x.expected_cost)}</td><td>${fmtMoney(x.billed_cost)}</td><td class="money"><strong>${fmtMoney(x.overcharge_amount)}</strong></td></tr>`).join("");
   document.getElementById("results").style.display = "block";
 }
 
 function vipUnlock() {
-  const c = prompt("Enter VIP Code:");
+  const c = prompt("Enter Founding VIP Code:");
   if (c && c.trim().toUpperCase() === "PILOT2026") { vipUnlocked = true; if (lastData) renderReport(lastData); }
+  else if (c) { alert("Invalid VIP code. Contact " + myEmail); }
 }
 
 async function runFullAudit(demo = false) {
@@ -156,7 +266,13 @@ async function runFullAudit(demo = false) {
     const ar = await fetch("/audit/" + oid, {method:"POST", body:fd});
     if (!ar.ok) throw new Error((await ar.json()).detail || "Audit failed");
     const data = await ar.json();
-    if (!currentUser && !demo) data.is_locked = true;
+    if (demo) { data.is_locked = false; }
+    else if (currentUser) {
+      currentUser.audits_used = data.audits_used;
+      currentUser.free_left = Math.max(0, 1 - data.audits_used);
+      localStorage.setItem("af_user", JSON.stringify(currentUser));
+      renderAuthNav();
+    }
     renderReport(data);
     document.getElementById("results").scrollIntoView();
   } catch (e) { alert(e.message); }
