@@ -27,20 +27,28 @@ def _hash_pw(pw: str) -> str:
     return hashlib.pbkdf2_hmac("sha256", pw.encode(), b"auditflow_salt_2026", 100000).hex()
 
 def _send_email(to_email: str, subject: str, body: str) -> bool:
-    sender = os.getenv("SMTP_EMAIL", "").strip()
-    app_pw = os.getenv("SMTP_PASSWORD", "").strip()
-    if not sender or not app_pw or "auditflow.local" in to_email:
+    import urllib.request, json
+    api_key = os.getenv("RESEND_API_KEY", "").strip()
+    if not api_key or "auditflow.local" in to_email:
+        print("EMAIL SKIPPED: Missing RESEND_API_KEY")
         return False
     try:
-        msg = MIMEText(body)
-        msg["Subject"] = subject
-        msg["From"] = f"AuditFlow 3PL <{sender}>"
-        msg["To"] = to_email
-        with smtplib.SMTP_SSL("https://gmail.com", 465, timeout=8) as s:
-            s.login(sender, app_pw)
-            s.send_message(msg)
-        return True
-    except Exception:
+        payload = json.dumps({
+            "from": "AuditFlow 3PL <onboarding@resend.dev>",
+            "to": [to_email],
+            "subject": subject,
+            "text": body
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            "https://resend.com",
+            data=payload,
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+        )
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            print("EMAIL SENT:", resp.status, to_email)
+            return True
+    except Exception as e:
+        print("EMAIL ERROR:", repr(e))
         return False
 
 class SignupReq(BaseModel):
