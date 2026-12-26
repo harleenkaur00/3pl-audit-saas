@@ -148,7 +148,10 @@ async def run_audit(org_id: int, catalog_file: UploadFile = File(...), invoice_f
         report["audits_used"] = runs + 1
         if is_locked:
             for d in report["details"]:
-                d["order_id"] = "ORD-**** (Pro)"
+                orig_oid = str(d["order_id"])
+            if d.get("calculation"):
+                d["calculation"] = d["calculation"].replace(orig_oid, "ORD-****")
+            d["order_id"] = "ORD-**** (Pro)"
         return report
     except HTTPException:
         raise
