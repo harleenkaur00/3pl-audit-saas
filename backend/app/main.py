@@ -54,3 +54,18 @@ def get_audit_report(audit_run_id: int, db: Session = Depends(get_db)):
 @app.get("/")
 def serve_ui():
     return FileResponse("../frontend/index.html")
+
+@app.post("/auth/login")
+def login_or_register(org: schemas.OrgCreate, db: Session = Depends(get_db)):
+    clean_email = org.email.strip().lower()
+    user = db.query(models.Organization).filter(models.Organization.email == clean_email).first()
+    if not user:
+        user = models.Organization(brand_name=org.brand_name.strip() or clean_email.split("@")[0], email=clean_email)
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+    elif org.brand_name.strip() and org.brand_name.strip() != "Brand":
+        user.brand_name = org.brand_name.strip()
+        db.commit()
+    past_runs = db.query(models.AuditRun).filter(models.AuditRun.org_id == user.id).count()
+    return {"id": user.id, "brand_name": user.brand_name, "email": user.email, "audits_used": past_runs, "free_left": max(0, 1 - past_runs)}
