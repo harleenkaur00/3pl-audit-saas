@@ -38,6 +38,7 @@ class AuditRun(Base):
     invoice_filename = Column(String, nullable=False)
     total_orders_checked = Column(Integer, default=0)
     total_overcharge_usd = Column(Float, default=0.0)
+    status = Column(String, default="completed")
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 class Discrepancy(Base):
